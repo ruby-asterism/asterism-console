@@ -26,9 +26,10 @@ module PassLink
     env["ASTERISM_PASS_ROUTER"].presence
   end
 
-  def url(token, node:, env: ENV)
+  # expires_at: the pass's, added to the fragment (BrowserPage.url).
+  def url(token, node:, expires_at: nil, env: ENV)
     raise ArgumentError, "a pass link names the node" if node.blank?
     return nil unless BrowserPage.enabled?(env)
-    BrowserPage.url(pass: token, node: node, app: "", router: router(env), env: env)
+    BrowserPage.url(pass: token, node: node, app: "", router: router(env), expires_at: expires_at, env: env)
   end
 end

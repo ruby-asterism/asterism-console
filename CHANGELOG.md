@@ -8,6 +8,25 @@ to an older version across a migration means restoring the backup made
 before the update (from 0.1.3, `deploy/vps/update.sh` takes it and prints
 the command that goes back).
 
+## Unreleased
+
+What an update needs: nothing but the update (no migration, nothing in
+nginx or `.env`).
+
+- **The Web Studio link says until when its pass can be used.** The
+  console adds the pass's expiry (Unix seconds) at the end of the link's
+  fragment, `&zenoh_pass_until=<s>`, so the `ASTERISM_BROWSER_PAGE` in
+  `.env` stays as it is (a template may put it elsewhere with `{until}`).
+  The browser build from this version takes its pass as soon as it loads
+  (before, only when an Asterism app first connected, which could be after
+  the 10 minutes a pass waits: the door then refused it and the page said
+  nothing useful), and when the door refuses it, says whether the pass had
+  expired (and when) or was taken by another page or revoked. A page
+  without the expiry in its link, or an older page with it, works as
+  before (an older page leaves `zenoh_pass_until` in its address bar).
+  Checks: `test/controllers/browser_page_open_test.rb` and
+  `browser_passes_controller_test.rb`.
+
 ## 0.4.6
 
 What an update needs: nothing but the update (no migration, nothing in

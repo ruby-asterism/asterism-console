@@ -11,7 +11,16 @@
 #                            {pass}    the pass (one connection); MUST be in the fragment
 #                            {node}    the node ID the page joins as (Relay::BrowserNode); MUST be there
 #                            {app}     what the page starts ("" for nothing)
+#                            {until}   optional: when the pass stops being usable
+#                                      (Unix seconds); see below
 #                          e.g. https://play.example.org/?zenoh={router}#zenoh_pass={pass}&zenoh_node={node}&app={app}
+#
+# The link also says until when the pass may first be used (its expires_at,
+# Unix seconds): &zenoh_pass_until=<s> is added at the end of the fragment,
+# so a template written before this needs no change; a template with
+# {until} puts it there instead. The page takes the pass for itself as soon
+# as it loads, and when the door refuses it (a WebSocket cannot read why)
+# it can say whether the pass had expired by then.
 #
 # Every link the console gives a browser names the node: on a network the
 # console runs, the console decides who a page is (from the user's handle),
@@ -23,7 +32,7 @@
 # console hands the URL to the new tab in the body of a page that is not
 # kept (no redirect: Rails would log the Location).
 module BrowserPage
-  PLACEHOLDERS = %w[router pass node app].freeze
+  PLACEHOLDERS = %w[router pass node app until].freeze
 
   module_function
 
@@ -43,10 +52,15 @@ module BrowserPage
       t.include?("{node}")
   end
 
-  def url(pass:, node:, app: "", router: PassLink.router, env: ENV)
+  # expires_at: the pass's (a Time), or nil for a link without it.
+  def url(pass:, node:, app: "", router: PassLink.router, expires_at: nil, env: ENV)
     t = template(env) or raise ArgumentError, "ASTERISM_BROWSER_PAGE is not set (or has no {pass} in its fragment)"
-    values = { "router" => router.to_s, "pass" => pass.to_s, "node" => node.to_s, "app" => app.to_s }
-    t.gsub(/\{(#{PLACEHOLDERS.join('|')})\}/) { ERB::Util.url_encode(values.fetch(Regexp.last_match(1))) }
+    until_s = expires_at ? expires_at.to_i.to_s : ""
+    values = { "router" => router.to_s, "pass" => pass.to_s, "node" => node.to_s, "app" => app.to_s,
+               "until" => until_s }
+    u = t.gsub(/\{(#{PLACEHOLDERS.join('|')})\}/) { ERB::Util.url_encode(values.fetch(Regexp.last_match(1))) }
+    u += "&zenoh_pass_until=#{until_s}" if expires_at && !t.include?("{until}")
+    u
   end
 
   # The page's origin (scheme, host, port), for the pages that show it.

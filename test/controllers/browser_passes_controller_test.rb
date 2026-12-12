@@ -33,10 +33,10 @@ class BrowserPassesControllerTest < ActionDispatch::IntegrationTest
              "ASTERISM_BROWSER_PAGE" => "https://play.example.org/index.html?zenoh={router}#zenoh_pass={pass}&zenoh_node={node}") do
       token = make_pass
       assert_includes response.headers["Cache-Control"], "no-store"
-      assert_select "a[href=?]", "https://play.example.org/index.html?zenoh=ws%2Frouter.example.org%3A7443" \
-                                 "#zenoh_pass=#{token}&zenoh_node=wasm-pat"
-      assert_select "code.node", "wasm-pat"
       pass = BrowserPass.sole
+      assert_select "a[href=?]", "https://play.example.org/index.html?zenoh=ws%2Frouter.example.org%3A7443" \
+                                 "#zenoh_pass=#{token}&zenoh_node=wasm-pat&zenoh_pass_until=#{pass.expires_at.to_i}"
+      assert_select "code.node", "wasm-pat"
       assert_equal "wasm-pat", pass.node
       assert_equal BrowserPass.digest(token), pass.token_digest
       refute_includes BrowserPass.all.map(&:attributes).to_s, token

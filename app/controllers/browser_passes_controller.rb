@@ -38,7 +38,7 @@ class BrowserPassesController < ApplicationController
     node = Relay::BrowserNode.pick(current_user)
     pass = BrowserPass.issue!(current_user, ip: request.remote_ip, node: node, app: app)
     Rails.logger.info("pass: #{pass.id} made for #{current_user.log_name} to open the browser build as #{node}")
-    @url = BrowserPage.url(pass: pass.token, node: node, app: app)
+    @url = BrowserPage.url(pass: pass.token, node: node, app: app, expires_at: pass.expires_at)
     @node = node
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -51,7 +51,7 @@ class BrowserPassesController < ApplicationController
     @new_pass = BrowserPass.issue!(current_user, ip: request.remote_ip, node: node)
     Rails.logger.info("pass: #{@new_pass.id} made for #{current_user.log_name} as #{node} " \
                       "until #{@new_pass.expires_at.utc.iso8601}")
-    @link = PassLink.url(@new_pass.token, node: node)
+    @link = PassLink.url(@new_pass.token, node: node, expires_at: @new_pass.expires_at)
     @passes = current_user.browser_passes.order(id: :desc).limit(20)
     @next_node = Relay::BrowserNode.pick(current_user)
     response.headers["Cache-Control"] = "no-store"

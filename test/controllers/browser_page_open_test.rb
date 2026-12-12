@@ -65,7 +65,7 @@ class BrowserPageOpenTest < ActionDispatch::IntegrationTest
       token = url[/zenoh_pass=([^&]+)/, 1]
       assert_equal BrowserPass.digest(token), pass.token_digest
       assert_equal "https://play.example.org/?zenoh=ws%2Frouter.example.org%3A7443#zenoh_pass=#{token}" \
-                   "&zenoh_node=wasm-pat&app=%2Fapp%2Ftest%2Fothello.app.rb", url
+                   "&zenoh_node=wasm-pat&app=%2Fapp%2Ftest%2Fothello.app.rb&zenoh_pass_until=#{pass.expires_at.to_i}", url
       assert_equal [ "wasm-pat", "/app/test/othello.app.rb" ], [ pass.node, pass.app ]
       refute_includes io.string, token
       refute_includes io.string, "user@example.com", "the log names the user by id and handle"
@@ -119,12 +119,28 @@ class BrowserPageOpenTest < ActionDispatch::IntegrationTest
       post browser_passes_path
       assert_response :created
       link = css_select("dd a.wrap").first["href"]
-      assert_includes link, "&zenoh_node=wasm-pat&app="
+      assert_includes link, "&zenoh_node=wasm-pat&app=&zenoh_pass_until=#{BrowserPass.sole.expires_at.to_i}"
       assert_select "code.node", "wasm-pat"
       assert_equal "wasm-pat", BrowserPass.sole.node
       assert_select "code", { text: "wasm-pat_2", count: 0 }, "T8c: no slots, the next page takes the name over"
       post open_browser_passes_path, params: { app: "" }
       assert_includes page_url, "zenoh_node=wasm-pat&"
+    end
+  end
+
+  test "the pass's expiry: added to the fragment, or where the template puts {until}" do
+    at = Time.utc(2026, 12, 13, 10, 0, 0)
+    with_env("ASTERISM_BROWSER_PAGE" => PAGE, "ASTERISM_PASS_ROUTER" => "ws/router.example.org:7443") do
+      assert_equal "https://play.example.org/?zenoh=ws%2Frouter.example.org%3A7443#zenoh_pass=abc&zenoh_node=wasm-pat" \
+                   "&app=&zenoh_pass_until=#{at.to_i}",
+                   BrowserPage.url(pass: "abc", node: "wasm-pat", expires_at: at)
+      assert_equal "https://play.example.org/?zenoh=ws%2Frouter.example.org%3A7443#zenoh_pass=abc&zenoh_node=wasm-pat" \
+                   "&app=&zenoh_pass_until=#{at.to_i}",
+                   PassLink.url("abc", node: "wasm-pat", expires_at: at)
+    end
+    with_env("ASTERISM_BROWSER_PAGE" => "https://play.example.org/#zenoh_pass_until={until}&zenoh_pass={pass}&zenoh_node={node}") do
+      assert_equal "https://play.example.org/#zenoh_pass_until=#{at.to_i}&zenoh_pass=abc&zenoh_node=wasm-pat",
+                   BrowserPage.url(pass: "abc", node: "wasm-pat", expires_at: at)
     end
   end
 
