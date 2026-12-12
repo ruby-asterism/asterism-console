@@ -1438,6 +1438,15 @@ reach the machines again):
   again. To drop the columns too, restore the update's backup
   (`./update.sh 0.4.4 --restore <it>`).
 
+From 0.4.6 to 0.4.7 (the Web Studio link says until when its pass can be
+used; the browser build takes the pass as it loads and says why the door
+refused it):
+
+- `./update.sh 0.4.7`. No migration, nothing in nginx or `.env`.
+- **Check**: "Launch Web Studio": the link's fragment ends with
+  `&zenoh_pass_until=<s>`.
+- Going back to 0.4.6 needs nothing but `./update.sh 0.4.6`.
+
 From 0.4.5 to 0.4.6 (a short command's output no longer goes missing in
 the Terminal; the Terminal's framed area and one-line note):
 
